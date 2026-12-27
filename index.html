@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#171a19">
+<title>ВИТАЛИК — мессенджер</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--bg:#111514;--panel:#1b211f;--panel2:#222a27;--line:#39433e;--text:#edf1e9;--muted:#9aa79d;--yellow:#e4b943;--green:#8eb58c}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(145deg,#101412,#1a201d 60%,#111514);color:var(--text);font:15px system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh}
+button,input{font:inherit}button{border:1px solid #6c633e;background:linear-gradient(#e9c85d,#c99f32);color:#171a16;border-radius:10px;padding:12px 15px;font-weight:800;cursor:pointer}button.secondary{background:#28312c;color:var(--text);border-color:var(--line)}button:disabled{opacity:.5}
+input{width:100%;padding:13px;border:1px solid var(--line);border-radius:10px;background:#101614;color:var(--text);outline:none}input:focus{border-color:var(--yellow)}
+.wrap{max-width:980px;margin:auto;padding:16px}.brand{display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--line);padding:10px 0 16px}.fish{font-size:42px;filter:drop-shadow(0 3px 4px #000)}.brand h1{font-size:22px;letter-spacing:3px;margin:0}.sub{color:var(--muted);font-size:11px;letter-spacing:2px}.signal{margin-left:auto;color:var(--yellow);font-size:11px;text-align:right}
+.panel{background:linear-gradient(145deg,#202825,#171d1a);border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:0 12px 35px #0005}.auth{max-width:440px;margin:35px auto}.title{font-weight:850;letter-spacing:1px;margin:0 0 12px}.muted{color:var(--muted)}.field{margin:12px 0}.field label{display:block;color:var(--muted);font-size:12px;margin:0 0 6px}.row{display:flex;gap:8px}.row>*{min-width:0}.row input{flex:1}.hidden{display:none!important}.appgrid{display:grid;grid-template-columns:310px 1fr;gap:14px;margin-top:16px}.side{min-height:65vh}.chat{min-height:65vh;display:flex;flex-direction:column}.sectionhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}.badge{color:#171a16;background:var(--yellow);border-radius:4px;padding:3px 7px;font-size:10px;font-weight:900;letter-spacing:1px}.searchrow{display:flex;gap:7px}.searchrow button{padding:10px}.list{margin-top:12px;display:grid;gap:7px}.person{background:#121916;border:1px solid #303a35;border-radius:10px;padding:11px;display:flex;justify-content:space-between;align-items:center;gap:8px}.person strong{display:block}.person small{color:var(--muted)}.person button{padding:8px 10px;font-size:12px}.chathead{border-bottom:1px solid var(--line);padding-bottom:12px}.chathead strong{font-size:17px}.messages{flex:1;min-height:300px;max-height:55vh;overflow:auto;padding:14px 2px;display:flex;flex-direction:column;gap:9px}.bubble{max-width:82%;padding:10px 12px;border-radius:13px;background:#2a3530;border:1px solid #3c4942;align-self:flex-start;overflow-wrap:anywhere}.bubble.mine{align-self:flex-end;background:#4b442b;border-color:#796a38}.bubble time{display:block;color:#b9c1b9;font-size:10px;margin-top:5px}.send{display:flex;gap:8px;border-top:1px solid var(--line);padding-top:12px}.send input{flex:1}.notice{font-size:12px;color:var(--muted);line-height:1.5}.status{margin-top:10px;color:var(--yellow);font-size:12px;white-space:pre-wrap}.empty{display:grid;place-items:center;text-align:center;flex:1;color:var(--muted);padding:24px}.empty .big{font-size:52px}.topline{height:5px;background:repeating-linear-gradient(90deg,var(--yellow) 0 28px,transparent 28px 42px);opacity:.8;margin:0 -16px 14px}
+@media(max-width:700px){.appgrid{grid-template-columns:1fr}.side{min-height:auto}.chat{min-height:55vh}.messages{min-height:260px}.signal{font-size:9px}.wrap{padding:10px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="brand">
+    <div class="fish">🐟</div>
+    <div><h1>ВИТАЛИК</h1><div class="sub">ЖЕЛЕЗНОДОРОЖНЫЙ МЕССЕНДЖЕР</div></div>
+    <div class="signal">● СИСТЕМА<br>НА СВЯЗИ</div>
+  </header>
+
+  <section id="setup" class="panel auth">
+    <div class="topline"></div>
+    <h2 class="title">ПОДКЛЮЧЕНИЕ К СВЯЗИ</h2><p class="notice">Проект: <b>pexqrsqmkyyzhwmgnahd</b></p>
+    <p class="notice">Чтобы сообщения доходили между разными телефонами, нужен бесплатный проект Supabase. Вставь сюда адрес проекта и публичный ключ. Не вставляй service_role key и никому не отправляй его.</p>
+    <div class="field"><label>Адрес проекта Supabase</label><input id="projectUrl" value="https://pexqrsqmkyyzhwmgnahd.supabase.co" placeholder="https://xxxx.supabase.co"></div>
+    <div class="field"><label>Публичный ключ (anon / publishable)</label><input id="publicKey" value="sb_publishable_Py2E6rSB_wwJ7bjKBYewcQ_cbbZTPk0" placeholder="sb_publishable_... или anon key"></div>
+    <button id="connectBtn">ПОДКЛЮЧИТЬ</button>
+    <div id="setupStatus" class="status"></div>
+    <p class="notice">Ниже есть инструкция. Сначала создай таблицы по файлу <b>supabase_setup.sql</b>, затем подключай проект.</p>
+  </section>
+
+  <section id="auth" class="panel auth hidden">
+    <div class="topline"></div>
+    <h2 class="title">ВХОД НА СТАНЦИЮ</h2>
+    <div class="field"><label>Твой ник (для регистрации)</label><input id="username" placeholder="Например, train_fan"></div>
+    <div class="field"><label>Электронная почта</label><input id="email" type="email" placeholder="you@example.com"></div>
+    <div class="field"><label>Пароль (не менее 6 символов)</label><input id="password" type="password" placeholder="Пароль"></div>
+    <div class="row"><button id="signupBtn">СОЗДАТЬ АККАУНТ</button><button id="loginBtn" class="secondary">ВОЙТИ</button></div>
+    <div id="authStatus" class="status"></div>
+    <p class="notice">Для регистрации используй свою почту и придуманный пароль. Ник будет виден друзьям.</p>
+  </section>
+
+  <section id="main" class="hidden">
+    <div class="sectionhead" style="margin-top:16px">
+      <div><b id="myName">Пассажир</b><div class="sub">ЛИЧНЫЙ КАБИНЕТ</div></div>
+      <button id="logoutBtn" class="secondary">ВЫЙТИ</button>
+    </div>
+    <div class="appgrid">
+      <aside class="panel side">
+        <div class="topline"></div>
+        <div class="sectionhead"><h3 class="title">ПОИСК ДРУГА</h3><span class="badge">ЛЮДИ</span></div>
+        <div class="searchrow"><input id="findUser" placeholder="Введи ник друга"><button id="findBtn">НАЙТИ</button></div>
+        <div id="people" class="list"><div class="muted">Найди друга по нику.</div></div>
+        <hr style="border:0;border-top:1px solid var(--line);margin:18px 0">
+        <h3 class="title">МОИ ЧАТЫ</h3>
+        <div id="chats" class="list"><div class="muted">Пока нет переписок.</div></div>
+      </aside>
+      <section class="panel chat">
+        <div class="topline"></div>
+        <div id="chatHead" class="chathead"><strong>ТАБЛО СООБЩЕНИЙ</strong><div class="notice">Выбери друга слева, чтобы начать разговор.</div></div>
+        <div id="messages" class="messages"><div class="empty"><div><div class="big">🚆🐟</div><b>СЛЕДУЮЩАЯ ОСТАНОВКА — ДРУЖБА</b><p>Найди друга по нику и отправь первое сообщение.</p></div></div></div>
+        <form id="sendForm" class="send hidden"><input id="messageInput" maxlength="2000" placeholder="Напиши сообщение..." autocomplete="off"><button>ОТПРАВИТЬ</button></form>
+      </section>
+    </div>
+  </section>
+  <p class="notice" style="text-align:center;margin:18px 0">ВИТАЛИК • СТАНЦИЯ ДРУЖБЫ • Версия 0.1</p>
+</div>
+<script>
+let sb=null, me=null, activeFriend=null, activeChannel=null, messageSub=null;
+const $=id=>document.getElementById(id);
+function show(id,on=true){$(id).classList.toggle('hidden',!on)}
+function status(id,msg){$(id).textContent=msg}
+function safe(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function time(s){return new Date(s).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})}
+async function connect(){
+ const url=$('projectUrl').value.trim(), key=$('publicKey').value.trim();
+ if(!url||!key){status('setupStatus','Заполни оба поля.');return}
+ try{
+  sb=window.supabase.createClient(url,key);
+  const {data:{session},error}=await sb.auth.getSession(); if(error)throw error;
+  localStorage.setItem('vitalik_url',url);localStorage.setItem('vitalik_key',key);
+  show('setup',false);
+  if(session){await loadMe()}else{show('auth')}
+ }catch(e){status('setupStatus','Не удалось подключиться: '+e.message)}
+}
+$('connectBtn').onclick=connect;
+$('signupBtn').onclick=async()=>{
+ const username=$('username').value.trim().replace(/^@/,'').toLowerCase(),email=$('email').value.trim(),password=$('password').value;
+ if(!/^[a-z0-9_]{3,20}$/.test(username)){status('authStatus','Ник: 3–20 символов, латинские буквы, цифры или _.');return}
+ try{
+  status('authStatus','Создаём аккаунт...');
+  const {data,error}=await sb.auth.signUp({email,password,options:{data:{username}}});if(error)throw error;
+  // Без подтверждённой сессии не обращаемся к profiles анонимно.
+  // Профиль будет создан после подтверждения почты и входа в loadMe().
+  if(data.session && data.user){
+    const {error:pe}=await sb.from('profiles').upsert({id:data.user.id,username});
+    if(pe)throw pe;
+  }
+  status('authStatus',data.session?'Аккаунт создан!':'Аккаунт зарегистрирован. Подтверди почту по ссылке из письма, затем нажми «ВОЙТИ».');
+ }catch(e){status('authStatus',e.message)}
+};
+$('loginBtn').onclick=async()=>{
+ try{status('authStatus','Входим...');const {error}=await sb.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});if(error)throw error;await loadMe()}catch(e){status('authStatus',e.message)}
+};
+async function loadMe(){
+ const {data:{user}}=await sb.auth.getUser();if(!user){show('auth');return}
+ me=user;
+ let {data:profile}=await sb.from('profiles').select('*').eq('id',me.id).maybeSingle();
+ if(!profile){const username=(me.user_metadata.username||me.email.split('@')[0]).toLowerCase();const r=await sb.from('profiles').upsert({id:me.id,username}).select().single();if(r.error){alert(r.error.message);return}profile=r.data}
+ $('myName').textContent='🐟 @'+profile.username;
+ show('setup',false);show('auth',false);show('main');await loadChats();
+}
+$('logoutBtn').onclick=async()=>{await sb.auth.signOut();me=null;activeFriend=null;show('main',false);show('auth')};
+$('findBtn').onclick=async()=>{
+ const q=$('findUser').value.trim().replace(/^@/,'').toLowerCase();if(!q)return;
+ const {data,error}=await sb.from('profiles').select('id,username').ilike('username','%'+q+'%').neq('id',me.id).limit(15);
+ if(error){$('people').textContent=error.message;return}
+ $('people').innerHTML=data.length?data.map(p=>`<div class="person"><div><strong>🐟 @${safe(p.username)}</strong><small>Пассажир</small></div><button data-id="${p.id}" data-name="${safe(p.username)}">НАПИСАТЬ</button></div>`).join(''):'<div class="muted">Никого не нашли. Проверь написание ника.</div>';
+ $('people').querySelectorAll('button').forEach(b=>b.onclick=()=>openChat(b.dataset.id,b.dataset.name));
+};
+async function getChannel(friendId){
+ const ids=[me.id,friendId].sort();
+ const {data,error}=await sb.from('conversations').select('id').eq('user_a',ids[0]).eq('user_b',ids[1]).maybeSingle();
+ if(error)throw error;if(data)return data.id;
+ const ins=await sb.from('conversations').insert({user_a:ids[0],user_b:ids[1]}).select('id').single();
+ if(ins.error){const retry=await sb.from('conversations').select('id').eq('user_a',ids[0]).eq('user_b',ids[1]).single();if(retry.error)throw ins.error;return retry.data.id}
+ return ins.data.id;
+}
+async function openChat(id,name){
+ activeFriend={id,name};activeChannel=await getChannel(id);
+ $('chatHead').innerHTML=`<strong>🚆 @${safe(name)}</strong><div class="notice">ЛИЧНЫЙ КАНАЛ • сообщения видны только участникам</div>`;
+ show('sendForm');await loadMessages();
+ if(messageSub)sb.removeChannel(messageSub);
+ messageSub=sb.channel('vitalik-'+activeChannel).on('postgres_changes',{event:'INSERT',schema:'public',table:'messages',filter:'conversation_id=eq.'+activeChannel},payload=>renderMessage(payload.new)).subscribe();
+}
+async function loadMessages(){
+ const {data,error}=await sb.from('messages').select('*').eq('conversation_id',activeChannel).order('created_at',{ascending:true}).limit(300);
+ if(error){$('messages').innerHTML='<div class="empty">'+safe(error.message)+'</div>';return}
+ $('messages').innerHTML='';if(!data.length)$('messages').innerHTML='<div class="empty"><div><div class="big">🐟</div>Пока тихо. Напиши первым!</div></div>';
+ data.forEach(renderMessage);
+}
+function renderMessage(m){
+ if(!activeChannel||m.conversation_id!==activeChannel)return;
+ if($('messages').querySelector('.empty'))$('messages').innerHTML='';
+ if($('messages').querySelector('[data-message="'+m.id+'"]'))return;
+ const div=document.createElement('div');div.className='bubble'+(m.sender_id===me.id?' mine':'');div.dataset.message=m.id;
+ div.innerHTML=safe(m.body)+'<time>'+time(m.created_at)+'</time>';$('messages').appendChild(div);$('messages').scrollTop=$('messages').scrollHeight;
+}
+$('sendForm').onsubmit=async e=>{
+ e.preventDefault();const body=$('messageInput').value.trim();if(!body||!activeChannel)return;
+ $('messageInput').value='';
+ const {error}=await sb.from('messages').insert({conversation_id:activeChannel,sender_id:me.id,body});
+ if(error){alert('Не отправилось: '+error.message);$('messageInput').value=body}
+};
+async function loadChats(){
+ const {data:convs,error}=await sb.from('conversations').select('*').or(`user_a.eq.${me.id},user_b.eq.${me.id}`).order('created_at',{ascending:false});
+ if(error){$('chats').textContent=error.message;return}
+ if(!convs.length){$('chats').innerHTML='<div class="muted">Пока нет переписок.</div>';return}
+ const otherIds=convs.map(c=>c.user_a===me.id?c.user_b:c.user_a);
+ const {data:profiles}=await sb.from('profiles').select('id,username').in('id',otherIds);
+ $('chats').innerHTML=convs.map(c=>{const id=c.user_a===me.id?c.user_b:c.user_a,p=(profiles||[]).find(x=>x.id===id);return p?`<div class="person"><strong>🐟 @${safe(p.username)}</strong><button data-id="${id}" data-name="${safe(p.username)}">ОТКРЫТЬ</button></div>`:''}).join('');
+ $('chats').querySelectorAll('button').forEach(b=>b.onclick=()=>openChat(b.dataset.id,b.dataset.name));
+}
+(async()=>{
+ const url=localStorage.getItem('vitalik_url'),key=localStorage.getItem('vitalik_key');
+ if(url&&key){$('projectUrl').value=url;$('publicKey').value=key;await connect()}
+})();
+</script>
+</body></html>
