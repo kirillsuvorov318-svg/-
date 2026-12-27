@@ -1,0 +1,8 @@
+{
+  "appId": "com.vitalik.messenger",
+  "appName": "ВИТАЛИК",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  }
+}
