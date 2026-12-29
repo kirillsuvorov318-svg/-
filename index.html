@@ -5,9 +5,22 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#171a19">
 <title>ВИТАЛИК — мессенджер</title>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" onerror="this.onerror=null;this.src='https://unpkg.com/@supabase/supabase-js@2'"></script>
+
 <style>
-:root{--bg:#111514;--panel:#1b211f;--panel2:#222a27;--line:#39433e;--text:#edf1e9;--muted:#9aa79d;--yellow:#e4b943;--green:#8eb58c}
+/* VITALIK 2.0 — compact messenger layout */
+body{background:linear-gradient(145deg,#0d1511,#14231a 60%,#101713)}
+button{border:1px solid #27814d;background:linear-gradient(#3ab873,#21864e);color:white;border-radius:12px}
+button.secondary{background:#26352c;color:var(--text);border-color:#405647}
+input:focus{border-color:var(--green)}
+.brand{border-bottom-color:#34483b}.signal{color:#55c982}
+.panel{background:#17211c;border:1px solid #34483b;border-radius:14px;box-shadow:0 8px 24px #0004}
+.person{background:#202c25;border-color:#34483b;border-radius:12px}
+.bubble{background:#26372d;border-color:#3c5845;border-radius:14px}
+.bubble.mine{background:#254b35;border-color:#367b4e}
+.badge{color:white;background:#b83d38}
+.topline{background:repeating-linear-gradient(90deg,var(--red) 0 28px,var(--green) 28px 56px,transparent 56px 70px)}
+
+:root{--bg:#101713;--panel:#17211c;--panel2:#202c25;--line:#34483b;--text:#edf5ee;--muted:#9aafa0;--red:#d94b45;--green:#36a866}
 *{box-sizing:border-box}body{margin:0;background:linear-gradient(145deg,#101412,#1a201d 60%,#111514);color:var(--text);font:15px system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh}
 button,input{font:inherit}button{border:1px solid #6c633e;background:linear-gradient(#e9c85d,#c99f32);color:#171a16;border-radius:10px;padding:12px 15px;font-weight:800;cursor:pointer}button.secondary{background:#28312c;color:var(--text);border-color:var(--line)}button:disabled{opacity:.5}
 input{width:100%;padding:13px;border:1px solid var(--line);border-radius:10px;background:#101614;color:var(--text);outline:none}input:focus{border-color:var(--yellow)}
@@ -38,12 +51,12 @@ input{width:100%;padding:13px;border:1px solid var(--line);border-radius:10px;ba
   <section id="auth" class="panel auth hidden">
     <div class="topline"></div>
     <h2 class="title">ВХОД НА СТАНЦИЮ</h2>
-    <div class="field"><label>Твой ник (для регистрации)</label><input id="username" placeholder="Например, train_fan"></div>
-    <div class="field"><label>Электронная почта</label><input id="email" type="email" placeholder="you@example.com"></div>
-    <div class="field"><label>Пароль (не менее 6 символов)</label><input id="password" type="password" placeholder="Пароль"></div>
+    <div class="field"><label>Логин</label><input id="username" autocomplete="username" placeholder="Например, train_fan"></div>
+    
+    <div class="field"><label>Пароль (не менее 6 символов)</label><input id="password" type="password" autocomplete="current-password" placeholder="Пароль"></div>
     <div class="row"><button id="signupBtn">СОЗДАТЬ АККАУНТ</button><button id="loginBtn" class="secondary">ВОЙТИ</button></div>
     <div id="authStatus" class="status"></div>
-    <p class="notice">Для регистрации используй свою почту и придуманный пароль. Ник будет виден друзьям.</p>
+    <p class="notice">Вход по нику и паролю. Почта и SMS не нужны. Ник будет виден друзьям.</p>
   </section>
 
   <section id="main" class="hidden">
@@ -69,9 +82,10 @@ input{width:100%;padding:13px;border:1px solid var(--line);border-radius:10px;ba
       </section>
     </div>
   </section>
-  <p class="notice" style="text-align:center;margin:18px 0">ВИТАЛИК • СТАНЦИЯ ДРУЖБЫ • Версия 0.1</p>
+  <p class="notice" style="text-align:center;margin:18px 0">ВИТАЛИК • СТАНЦИЯ ДРУЖБЫ • Версия 2.0</p>
 </div>
-<script>
+<script type="module">
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 let sb=null, me=null, activeFriend=null, activeChannel=null, messageSub=null;
 const $=id=>document.getElementById(id);
 function show(id,on=true){$(id).classList.toggle('hidden',!on)}
@@ -82,7 +96,7 @@ async function connect(){
  const url=$('projectUrl').value.trim(), key=$('publicKey').value.trim();
  if(!url||!key){status('setupStatus','Заполни оба поля.');return}
  try{
-  sb=window.supabase.createClient(url,key);
+  sb=createClient(url,key);
   const {data:{session},error}=await sb.auth.getSession(); if(error)throw error;
   localStorage.setItem('vitalik_url',url);localStorage.setItem('vitalik_key',key);
   show('setup',false);
@@ -91,7 +105,7 @@ async function connect(){
 }
 $('connectBtn').onclick=connect;
 $('signupBtn').onclick=async()=>{
- const username=$('username').value.trim().replace(/^@/,'').toLowerCase(),email=$('email').value.trim(),password=$('password').value;
+ const username=$('username').value.trim().replace(/^@/,'').toLowerCase(),email=username+'@login.vitalik.app',password=$('password').value;
  if(!/^[a-z0-9_]{3,20}$/.test(username)){status('authStatus','Ник: 3–20 символов, латинские буквы, цифры или _.');return}
  try{
   status('authStatus','Создаём аккаунт...');
@@ -106,7 +120,7 @@ $('signupBtn').onclick=async()=>{
  }catch(e){status('authStatus',e.message)}
 };
 $('loginBtn').onclick=async()=>{
- try{status('authStatus','Входим...');const {error}=await sb.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});if(error)throw error;await loadMe()}catch(e){status('authStatus',e.message)}
+ try{status('authStatus','Входим...');const {error}=await sb.auth.signInWithPassword({email:$('username').value.trim().replace(/^@/,'').toLowerCase()+'@login.vitalik.app',password:$('password').value});if(error)throw error;await loadMe()}catch(e){status('authStatus',e.message)}
 };
 async function loadMe(){
  const {data:{user}}=await sb.auth.getUser();if(!user){show('auth');return}
