@@ -1,3 +1,5 @@
+-- ВИТАЛИК 2.0: вход по нику использует внутренний адрес login@login.vitalik.app.
+-- В Supabase Auth отключи Confirm email. Пароли обрабатывает Supabase Auth.
 -- ВИТАЛИК: выполнить целиком в Supabase -> SQL Editor -> New query -> Run
 create table if not exists public.profiles (
   id uuid primary key references auth.users(id) on delete cascade,
